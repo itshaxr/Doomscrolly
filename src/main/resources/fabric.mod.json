@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "doomscrolly",
+	"version": "${version}",
+	"name": "Doomscrolly",
+	"description": "Your TikTok and Instagram Reels on a phone-shaped screen in Minecraft: scroll wheel, sound, and easy to move and resize. Not made by or connected to TikTok or Instagram.",
+	"authors": ["phckd"],
+	"contact": {
+		"sources": "https://github.com/itshaxr/Doomscrolly",
+		"issues": "https://github.com/itshaxr/Doomscrolly/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/doomscrolly/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["phckd.doomscrolly.Doomscrolly"]
+	},
+	"mixins": ["doomscrolly.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"breaks": {
+		"scrollhud": "*"
+	}
+}

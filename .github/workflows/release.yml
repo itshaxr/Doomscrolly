@@ -1,0 +1,43 @@
+# Publishes a release when mod_version in gradle.properties changes on this branch: builds the jar and takes the
+# notes for that version from CHANGELOG.md. A version that already has a release is skipped.
+name: release
+on:
+  push:
+    branches: [ "1.21.11" ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: read version
+        id: v
+        run: |
+          MOD=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          MC=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
+          echo "mod=$MOD" >> "$GITHUB_OUTPUT"
+          echo "mc=$MC" >> "$GITHUB_OUTPUT"
+          echo "tag=v$MOD-mc$MC" >> "$GITHUB_OUTPUT"
+      - name: skip if already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.v.outputs.tag }}" -R "${{ github.repository }}" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: build and publish
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x gradlew && ./gradlew build -x runClientGameTest
+          awk -v v="## ${{ steps.v.outputs.mod }}" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
+          gh release create "${{ steps.v.outputs.tag }}" "$JAR" -R "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Doomscrolly ${{ steps.v.outputs.mod }} for Minecraft ${{ steps.v.outputs.mc }}" --notes-file notes.md
