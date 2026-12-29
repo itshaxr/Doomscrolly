@@ -1,14 +1,13 @@
 package phckd.doomscrolly;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.network.chat.Component;
@@ -52,7 +51,7 @@ public final class Phone {
 	Rect strip() {
 		int s = Minecraft.getInstance().getWindow().getGuiScale(), h = 18 * s;
 		Rect b = body();
-		int y = b.y + b.h + (Minecraft.getInstance().screen instanceof PhoneScreen && b.y < PhoneScreen.BAR * s ? PhoneScreen.BAR * s : 0);
+		int y = b.y + b.h + (Minecraft.getInstance().gui.screen() instanceof PhoneScreen && b.y < PhoneScreen.BAR * s ? PhoneScreen.BAR * s : 0);
 		if (y + h > Minecraft.getInstance().getWindow().getHeight()) y = b.y + b.h - h;
 		return new Rect(b.x, y, b.w, h);
 	}
@@ -72,7 +71,7 @@ public final class Phone {
 		}
 	}
 
-	private void drawStrip(GuiGraphics g, int over) {
+	private void drawStrip(GuiGraphicsExtractor g, int over) {
 		Rect s = strip();
 		int gs = Minecraft.getInstance().getWindow().getGuiScale();
 		Browser.Page p = Doomscrolly.browser.page();
@@ -138,7 +137,7 @@ public final class Phone {
 		return new float[]{(float) (p.x() + u * p.w()), (float) (p.y() + v * p.h())};
 	}
 
-	void draw(GuiGraphics g) {
+	void draw(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		Browser b = Doomscrolly.browser;
 		takePicture(b);
@@ -168,14 +167,14 @@ public final class Phone {
 				flash.draw(g, cx + block / 2 + 1, cy + block / 2 + 1, block, fade * 2 / 3 << 24);
 				flash.draw(g, cx, cy, block, fade << 24 | (flash != Icon.HEART || !flashOn ? 0xFEFEFE : RED & 0xFFFFFF));
 			}
-			if (mc.screen instanceof PhoneScreen || Doomscrolly.chat(mc.screen)) drawStrip(g, button(Doomscrolly.mouseX(mc), Doomscrolly.mouseY(mc)));
+			if (mc.gui.screen() instanceof PhoneScreen || Doomscrolly.chat(mc.gui.screen())) drawStrip(g, button(Doomscrolly.mouseX(mc), Doomscrolly.mouseY(mc)));
 		} finally {
 			g.pose().popMatrix();
 		}
 		String[] words = words(b, p);
 		if (words != null) message(g, mc.font, in, scale, words);
 		else if (said != null && System.currentTimeMillis() - saidAt < 2500) hint(g, mc.font, in, scale, said);
-		else if (System.currentTimeMillis() < hintUntil && !(mc.screen instanceof PhoneScreen)) hint(g, mc.font, in, scale, help());
+		else if (System.currentTimeMillis() < hintUntil && !(mc.gui.screen() instanceof PhoneScreen)) hint(g, mc.font, in, scale, help());
 	}
 
 	private String[] words(Browser b, Browser.Page p) {
@@ -188,19 +187,19 @@ public final class Phone {
 		};
 	}
 
-	private void message(GuiGraphics g, Font font, Rect in, float scale, String[] words) {
+	private void message(GuiGraphicsExtractor g, Font font, Rect in, float scale, String[] words) {
 		int x = Math.round(in.x * scale), y = Math.round(in.y * scale), w = Math.round(in.w * scale), h = Math.round(in.h * scale);
 		int room = Math.max(40, w - 12);
 		List<FormattedCharSequence> top = font.split(Component.literal(words[0]), room), rest = font.split(Component.literal(words[1]), room);
 		int ty = y + (h - (top.size() + rest.size()) * 10 - 4) / 2;
 		g.enableScissor(x, y, x + w, y + h);
 		for (FormattedCharSequence l : top) {
-			g.drawCenteredString(font, l, x + w / 2, ty, TEXT);
+			g.centeredText(font, l, x + w / 2, ty, TEXT);
 			ty += 10;
 		}
 		ty += 4;
 		for (FormattedCharSequence l : rest) {
-			g.drawCenteredString(font, l, x + w / 2, ty, SOFT);
+			g.centeredText(font, l, x + w / 2, ty, SOFT);
 			ty += 10;
 		}
 		g.disableScissor();
@@ -212,14 +211,14 @@ public final class Phone {
 			+ Doomscrolly.PAUSE.getTranslatedKeyMessage().getString() + ": pause. " + Doomscrolly.USE.getTranslatedKeyMessage().getString() + ": move, settings";
 	}
 
-	private void hint(GuiGraphics g, Font font, Rect in, float scale, String words) {
+	private void hint(GuiGraphicsExtractor g, Font font, Rect in, float scale, String words) {
 		Component c = Component.literal(words);
 		int x = Math.round(in.x * scale), y = Math.round(in.y * scale), w = Math.round(in.w * scale);
 		List<FormattedCharSequence> lines = font.split(c, Math.max(40, w - 8));
 		g.fill(x, y, x + w, y + lines.size() * 10 + 5, 0xD0101F32);
 		int ty = y + 3;
 		for (FormattedCharSequence l : lines) {
-			g.drawCenteredString(font, l, x + w / 2, ty, TEXT);
+			g.centeredText(font, l, x + w / 2, ty, TEXT);
 			ty += 10;
 		}
 	}
@@ -233,7 +232,7 @@ public final class Phone {
 				texture = new Screen(f.w, f.h);
 				Minecraft.getInstance().getTextureManager().register(PICTURE, texture); // closes the old one
 			}
-			RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), f.pixels, NativeImage.Format.RGBA, 0, 0, 0, 0, f.w, f.h);
+			RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), f.pixels, 0, 0, 0, 0, f.w, f.h);
 			texture.usedW = f.usedW;
 			texture.usedH = f.usedH;
 			texture.filled = true;
@@ -250,7 +249,7 @@ public final class Phone {
 		Screen(int w, int h) {
 			this.w = w;
 			this.h = h;
-			texture = RenderSystem.getDevice().createTexture("Doomscrolly picture", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, TextureFormat.RGBA8, w, h, 1, 1);
+			texture = RenderSystem.getDevice().createTexture("Doomscrolly picture", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM, w, h, 1, 1);
 			textureView = RenderSystem.getDevice().createTextureView(texture);
 			sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		}

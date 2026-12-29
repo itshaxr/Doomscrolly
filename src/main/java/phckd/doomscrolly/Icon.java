@@ -1,6 +1,6 @@
 package phckd.doomscrolly;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Small hard-edged pictures, drawn as blocks. */
 enum Icon {
@@ -19,7 +19,7 @@ enum Icon {
 	int w() { return rows[0].length(); }
 
 	/** With its middle at a spot; block is the size of one of its blocks. */
-	void draw(GuiGraphics g, int cx, int cy, int block, int color) {
+	void draw(GuiGraphicsExtractor g, int cx, int cy, int block, int color) {
 		int x0 = cx - w() * block / 2, y0 = cy - rows.length * block / 2;
 		for (int y = 0; y < rows.length; y++) {
 			String r = rows[y];

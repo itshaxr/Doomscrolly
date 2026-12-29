@@ -1,10 +1,10 @@
 package phckd.doomscrolly.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import org.lwjgl.glfw.GLFW;
 import phckd.doomscrolly.App;
 import phckd.doomscrolly.Browser;
 import phckd.doomscrolly.Frame;
@@ -79,7 +79,7 @@ public class StressTest implements FabricClientGameTest {
 			in.resizeWindow(1280, 720);
 			rest(8000);
 			measure("before the phone");
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			c.waitTick();
 			running();
 			rest(3000);
@@ -89,13 +89,13 @@ public class StressTest implements FabricClientGameTest {
 					in.scroll(i % 20 < 17 ? -1 : 1);
 					scrolls++;
 					rest(330);
-					if (i % 8 == 3) in.pressKey(GLFW.GLFW_KEY_H);
-					if (i % 13 == 5) { in.pressKey(GLFW.GLFW_KEY_N); rest(150); in.pressKey(GLFW.GLFW_KEY_N); }
-					if (i % 10 == 9) { in.pressKey(GLFW.GLFW_KEY_J); c.waitTicks(3); in.pressKey(GLFW.GLFW_KEY_ESCAPE); }
+					if (i % 8 == 3) in.pressKey(InputConstants.KEY_H);
+					if (i % 13 == 5) { in.pressKey(InputConstants.KEY_N); rest(150); in.pressKey(InputConstants.KEY_N); }
+					if (i % 10 == 9) { in.pressKey(InputConstants.KEY_J); c.waitTicks(3); in.pressKey(InputConstants.KEY_ESCAPE); }
 				}
-				in.pressKey(GLFW.GLFW_KEY_Y);
+				in.pressKey(InputConstants.KEY_Y);
 				rest(1200);
-				in.pressKey(GLFW.GLFW_KEY_Y);
+				in.pressKey(InputConstants.KEY_Y);
 				App next = Doomscrolly.settings.app == App.TIKTOK ? App.REELS : App.TIKTOK;
 				c.runOnClient(mc -> Doomscrolly.browser.switchApp(next));
 				boolean sharp = round % 2 == 1;
@@ -111,7 +111,7 @@ public class StressTest implements FabricClientGameTest {
 			// a wheel gone wild, and a mouse that never stops
 			for (int i = 0; i < 400; i++) in.scroll(-1);
 			rest(1500);
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			rest(3000);
 			measure("hidden");
 			c.runOnClient(mc -> Doomscrolly.browser.stop());

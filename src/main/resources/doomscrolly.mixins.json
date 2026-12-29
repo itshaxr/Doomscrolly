@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "phckd.doomscrolly.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"client": ["MouseHandlerMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLVideo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,14 +24,14 @@ public class Doomscrolly implements ClientModInitializer {
 	public static Phone phone;
 
 	private static final KeyMapping.Category KEYS = KeyMapping.Category.register(id("main"));
-	public static final KeyMapping TOGGLE = key("show", GLFW.GLFW_KEY_Y);
-	public static final KeyMapping USE = key("use", GLFW.GLFW_KEY_J);
+	public static final KeyMapping TOGGLE = key("show", InputConstants.KEY_Y);
+	public static final KeyMapping USE = key("use", InputConstants.KEY_J);
 	public static final KeyMapping HOLD = key("holdwheel", InputConstants.UNKNOWN.getValue());
 	private static final KeyMapping SWITCH = key("switch", InputConstants.UNKNOWN.getValue());
 	private static final KeyMapping NEXT = key("next", InputConstants.UNKNOWN.getValue());
 	private static final KeyMapping PREV = key("prev", InputConstants.UNKNOWN.getValue());
-	public static final KeyMapping LIKE = key("like", GLFW.GLFW_KEY_H);
-	public static final KeyMapping PAUSE = key("playpause", GLFW.GLFW_KEY_N);
+	public static final KeyMapping LIKE = key("like", InputConstants.KEY_H);
+	public static final KeyMapping PAUSE = key("playpause", InputConstants.KEY_N);
 	private static final KeyMapping MUTE = key("mute", InputConstants.UNKNOWN.getValue());
 
 	private static boolean shown;
@@ -60,7 +60,7 @@ public class Doomscrolly implements ClientModInitializer {
 		settings = Settings.load();
 		browser = new Browser(settings);
 		phone = new Phone();
-		for (KeyMapping k : new KeyMapping[]{TOGGLE, USE, HOLD, SWITCH, LIKE, PAUSE, NEXT, PREV, MUTE}) KeyBindingHelper.registerKeyBinding(k);
+		for (KeyMapping k : new KeyMapping[]{TOGGLE, USE, HOLD, SWITCH, LIKE, PAUSE, NEXT, PREV, MUTE}) KeyMappingHelper.registerKeyMapping(k);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("phone"), (g, delta) -> {
 			if (shown) safely("drawing", () -> phone.draw(g));
 		});
@@ -108,7 +108,7 @@ public class Doomscrolly implements ClientModInitializer {
 		while (TOGGLE.consumeClick()) show(!shown);
 		while (USE.consumeClick()) {
 			if (!shown) show(true);
-			mc.setScreen(new PhoneScreen());
+			mc.gui.setScreen(new PhoneScreen());
 		}
 		while (SWITCH.consumeClick()) {
 			if (!shown) show(true);
@@ -129,9 +129,9 @@ public class Doomscrolly implements ClientModInitializer {
 		if (CHAT.on()) CHAT.move(mouseX(mc), mouseY(mc));
 		// a text box was tapped from chat: go to the phone's own screen, so the typing lands in the page and not in chat
 		Browser.Page p = browser.page();
-		if (chat(mc.screen) && p != null && p.typing() && System.currentTimeMillis() - chatTap < 1500) {
+		if (chat(mc.gui.screen()) && p != null && p.typing() && System.currentTimeMillis() - chatTap < 1500) {
 			chatTap = 0;
-			mc.setScreen(new PhoneScreen());
+			mc.gui.setScreen(new PhoneScreen());
 		}
 		boolean on = shown && mc.level != null;
 		browser.setVisible(on);
@@ -153,13 +153,13 @@ public class Doomscrolly implements ClientModInitializer {
 	/** Out of the way of the sign-in window. A browser can't put itself over a game by itself. */
 	static void stepAside() {
 		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> GLFW.glfwIconifyWindow(mc.getWindow().handle()));
+		mc.execute(() -> SDLVideo.SDL_MinimizeWindow(mc.getWindow().handle()));
 	}
 
 	private static void focus(Minecraft mc) {
 		long w = mc.getWindow().handle();
-		if (mc.getWindow().isIconified()) GLFW.glfwRestoreWindow(w);
-		if (GLFW.glfwGetWindowAttrib(w, GLFW.GLFW_FOCUSED) == 0) GLFW.glfwFocusWindow(w);
+		if (mc.getWindow().isIconified()) SDLVideo.SDL_RestoreWindow(w);
+		if (!mc.getWindow().isFocused()) SDLVideo.SDL_RaiseWindow(w);
 	}
 
 	/** The wheel while playing or in chat. True if the phone took it. */
@@ -170,10 +170,10 @@ public class Doomscrolly implements ClientModInitializer {
 	}
 
 	private static boolean turned(Minecraft mc, double amount) {
-		if (!shown || amount == 0 || mc.level == null || mc.getOverlay() != null) return false;
-		if (mc.screen == null) {
-			if (mc.options.hideGui || !(settings.wheelAlways || HOLD.isDown())) return false;
-		} else if (!chat(mc.screen) || !phone.over(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc)) {
+		if (!shown || amount == 0 || mc.level == null || mc.gui.overlay() != null) return false;
+		if (mc.gui.screen() == null) {
+			if (mc.gui.hud.isHidden() || !(settings.wheelAlways || HOLD.isDown())) return false;
+		} else if (!chat(mc.gui.screen()) || !phone.over(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc)) {
 			return false;
 		}
 		swipe(amount);
@@ -195,7 +195,7 @@ public class Doomscrolly implements ClientModInitializer {
 			wheelDown = false;
 			return ours;
 		}
-		if (!shown || mc.level == null || mc.getOverlay() != null || mc.screen != null || mc.options.hideGui || !(settings.wheelAlways || HOLD.isDown())) return false;
+		if (!shown || mc.level == null || mc.gui.overlay() != null || mc.gui.screen() != null || mc.gui.hud.isHidden() || !(settings.wheelAlways || HOLD.isDown())) return false;
 		wheelDown = true;
 		if (wheelClick != 0) {
 			wheelClick = 0;
@@ -214,15 +214,15 @@ public class Doomscrolly implements ClientModInitializer {
 	}
 
 	private static boolean clicked(Minecraft mc, int button, boolean down) {
-		if (button == 2) return wheelClick(mc, down);
-		if (button != 0 || mc.getOverlay() != null) return false;
+		if (button == InputConstants.MOUSE_BUTTON_MIDDLE) return wheelClick(mc, down);
+		if (button != InputConstants.MOUSE_BUTTON_LEFT || mc.gui.overlay() != null) return false;
 		if (!down) {
 			if (!CHAT.on()) return false;
 			CHAT.release(mouseX(mc), mouseY(mc));
 			chatTap = System.currentTimeMillis();
 			return true;
 		}
-		if (!shown || mc.level == null || mc.options.hideGui || !chat(mc.screen) || !phone.over(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc)) return false;
+		if (!shown || mc.level == null || mc.gui.hud.isHidden() || !chat(mc.gui.screen()) || !phone.over(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc)) return false;
 		int b = phone.button(mouseX(mc), mouseY(mc));
 		if (b >= 0) phone.press(b);
 		else CHAT.press(mouseX(mc), mouseY(mc));

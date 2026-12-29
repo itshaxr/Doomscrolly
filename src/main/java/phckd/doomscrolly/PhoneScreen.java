@@ -1,13 +1,13 @@
 package phckd.doomscrolly;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -170,25 +170,25 @@ public class PhoneScreen extends Screen {
 	// ---- drawing ----
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float delta) {
 		// the game stays in view
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mx, int my, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
 		Doomscrolly.safely("drawing the panel", () -> draw(g, mx, my));
 	}
 
-	private void draw(GuiGraphics g, int mx, int my) {
+	private void draw(GuiGraphicsExtractor g, int mx, int my) {
 		int[] b = body();
 		if (drag != Drag.MOVE && drag != Drag.SIZE && drag != Drag.SLIDER) place(b);
-		if (minecraft.options.hideGui) Doomscrolly.phone.draw(g);
+		if (minecraft.gui.hud.isHidden()) Doomscrolly.phone.draw(g);
 		int by = barY(b);
 		boolean onBar = drag == Drag.MOVE || drag == Drag.NONE && !onPanel(mx, my) && mx >= b[0] && mx < b[2] && my >= by && my < by + BAR;
 		g.fill(b[0], by, b[2], by + BAR, onBar ? BLUE : PANEL);
 		g.fill(b[0], by, b[2], by + 1, TEAL);
 		String name = b[2] - b[0] > 74 ? "Drag to move" : "Move";
-		g.drawCenteredString(font, name, (b[0] + b[2]) / 2, by + 3, Phone.TEXT);
+		g.centeredText(font, name, (b[0] + b[2]) / 2, by + 3, Phone.TEXT);
 		int over = drag == Drag.NONE && !onPanel(mx, my) ? corner(mx, my) : -1;
 		for (int i = 0; i < 4; i++) {
 			int cx = i % 2 == 0 ? b[0] : b[2] - GRIP, cy = i < 2 ? b[1] : b[3] - GRIP;
@@ -200,31 +200,31 @@ public class PhoneScreen extends Screen {
 		panel(g, mx, my);
 	}
 
-	private void panel(GuiGraphics g, int mx, int my) {
+	private void panel(GuiGraphicsExtractor g, int mx, int my) {
 		int x = panelX, y = panelY;
 		g.fill(x, y, x + WIDE, y + panelH, Phone.EDGE);
 		g.fill(x + 1, y + 1, x + WIDE - 1, y + panelH - 1, PANEL);
 		g.fill(x, y, x + WIDE, y + 2, TEAL);
-		g.drawString(font, "Doomscrolly", x + 6, y + 6, Phone.TEXT, false);
+		g.text(font, "Doomscrolly", x + 6, y + 6, Phone.TEXT, false);
 		for (App a : App.values()) {
 			int l = tabX(a), r = l + (WIDE - 10) / 2 - 1, t = y + TABS;
 			boolean on = set().app == a, hot = drag == Drag.NONE && tab(mx, my) == a;
 			g.fill(l, t, r, t + ROW - 2, hot && !on ? LIGHT : on ? BLUE : WELL);
 			if (on) g.fill(l, t + ROW - 3, r, t + ROW - 2, TEAL);
-			g.drawCenteredString(font, a.title, (l + r) / 2, t + 3, on || hot ? Phone.TEXT : Phone.SOFT);
+			g.centeredText(font, a.title, (l + r) / 2, t + 3, on || hot ? Phone.TEXT : Phone.SOFT);
 		}
 		Item over = drag == Drag.SLIDER ? sliding : drag == Drag.NONE ? item(mx, my) : null;
 		for (Item i : items) {
 			int iy = y + i.y, l = x + 5, r = x + WIDE - 5, bottom = iy + ROW - 2;
 			boolean hot = i == over;
 			if (i.slide != null) {
-				g.drawString(font, i.label, l + 1, iy + 3, Phone.TEXT, false);
+				g.text(font, i.label, l + 1, iy + 3, Phone.TEXT, false);
 				int sl = l + 46, sr = r, at = (int) Math.round((sr - sl - 4) * Math.clamp(i.at.getAsDouble(), 0, 1));
 				g.fill(sl, iy + 4, sr, iy + 10, WELL);
 				g.fill(sl, iy + 4, sl + at + 2, iy + 10, TEAL);
 				g.fill(sl + at, iy + 1, sl + at + 4, iy + 13, hot ? Phone.TEXT : 0xFFD5E2EE);
 			} else if (i.label != null) {
-				g.drawString(font, i.label, l + 1, iy + 3, Phone.TEXT, false);
+				g.text(font, i.label, l + 1, iy + 3, Phone.TEXT, false);
 				boolean on = i.on != null && i.on.getAsBoolean();
 				g.fill(l + 46, iy, r, bottom, hot ? LIGHT : on ? GREEN : LINE);
 				fitted(g, i.value.get(), l + 46, r, iy + 3);
@@ -238,20 +238,20 @@ public class PhoneScreen extends Screen {
 			int h = lines.size() * 10 + 5, hy = y + panelH + 2;
 			if (hy + h > height) hy = Math.max(0, y - h - 2);
 			g.fill(x, hy, x + WIDE, hy + h, 0xF00A1624);
-			for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 5, hy + 3 + i * 10, Phone.SOFT, false);
+			for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + 5, hy + 3 + i * 10, Phone.SOFT, false);
 		}
 	}
 
-	private void fitted(GuiGraphics g, String s, int l, int r, int y) {
+	private void fitted(GuiGraphicsExtractor g, String s, int l, int r, int y) {
 		if (font.width(s) > r - l - 4) s = font.plainSubstrByWidth(s, r - l - 10) + "..";
-		g.drawCenteredString(font, s, (l + r) / 2, y, Phone.TEXT);
+		g.centeredText(font, s, (l + r) / 2, y, Phone.TEXT);
 	}
 
 	// ---- mouse ----
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-		if (e.button() != 0) return false;
+		if (e.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		double x = e.x(), y = e.y();
 		if (onPanel(x, y)) {
 			App a = tab(x, y);
@@ -355,6 +355,18 @@ public class PhoneScreen extends Screen {
 
 	// ---- keys ----
 
+	/** The game only sends typed letters to a screen that asks for them. */
+	@Override
+	public void tick() {
+		minecraft.textInputManager().onTextInputFocusChange(this, typing());
+	}
+
+	/** Keeps the game's own shortcuts (Friends, on O) out of what's being typed. */
+	@Override
+	public boolean isInputCaptured() {
+		return typing();
+	}
+
 	private boolean typing() {
 		Browser.Page p = web().page();
 		return web().state() == Browser.State.RUNNING && p != null && p.typing();
@@ -375,17 +387,17 @@ public class PhoneScreen extends Screen {
 		}
 		int k = e.key();
 		if (typing()) {
-			if (e.hasControlDown() && k == GLFW.GLFW_KEY_V) web().type(Minecraft.getInstance().keyboardHandler.getClipboard());
-			else if (e.hasControlDown() && k == GLFW.GLFW_KEY_A) web().pressKey("a", 65, 2, null);
+			if (e.hasControlDown() && k == InputConstants.KEY_V) web().type(Minecraft.getInstance().keyboardHandler.getClipboard());
+			else if (e.hasControlDown() && k == InputConstants.KEY_A) web().pressKey("a", 65, 2, null);
 			else switch (k) {
-				case GLFW.GLFW_KEY_BACKSPACE -> web().pressKey("Backspace", 8, 0, null);
-				case GLFW.GLFW_KEY_DELETE -> web().pressKey("Delete", 46, 0, null);
-				case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> web().pressKey("Enter", 13, 0, "\r");
-				case GLFW.GLFW_KEY_TAB -> web().pressKey("Tab", 9, e.hasShiftDown() ? 8 : 0, null);
-				case GLFW.GLFW_KEY_LEFT -> web().pressKey("ArrowLeft", 37, 0, null);
-				case GLFW.GLFW_KEY_RIGHT -> web().pressKey("ArrowRight", 39, 0, null);
-				case GLFW.GLFW_KEY_HOME -> web().pressKey("Home", 36, 0, null);
-				case GLFW.GLFW_KEY_END -> web().pressKey("End", 35, 0, null);
+				case InputConstants.KEY_BACKSPACE -> web().pressKey("Backspace", 8, 0, null);
+				case InputConstants.KEY_DELETE -> web().pressKey("Delete", 46, 0, null);
+				case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> web().pressKey("Enter", 13, 0, "\r");
+				case InputConstants.KEY_TAB -> web().pressKey("Tab", 9, e.hasShiftDown() ? 8 : 0, null);
+				case InputConstants.KEY_LEFT -> web().pressKey("ArrowLeft", 37, 0, null);
+				case InputConstants.KEY_RIGHT -> web().pressKey("ArrowRight", 39, 0, null);
+				case InputConstants.KEY_HOME -> web().pressKey("Home", 36, 0, null);
+				case InputConstants.KEY_END -> web().pressKey("End", 35, 0, null);
 				default -> {}
 			}
 			return true;
@@ -401,7 +413,7 @@ public class PhoneScreen extends Screen {
 			web().step(-1);
 		} else if (Doomscrolly.LIKE.matches(e)) {
 			web().like();
-		} else if (k == GLFW.GLFW_KEY_SPACE || Doomscrolly.PAUSE.matches(e)) {
+		} else if (k == InputConstants.KEY_SPACE || Doomscrolly.PAUSE.matches(e)) {
 			web().pause();
 		} else {
 			return false;

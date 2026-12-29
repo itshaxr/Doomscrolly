@@ -1,10 +1,10 @@
 package phckd.doomscrolly.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import org.lwjgl.glfw.GLFW;
 import phckd.doomscrolly.Browser;
 import phckd.doomscrolly.Phone;
 import phckd.doomscrolly.Doomscrolly;
@@ -49,7 +49,7 @@ public class PhoneTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			in.resizeWindow(1918, 1005);
 			rest(1500);
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			c.waitTicks(4);
 			shot("01-starting");
 			c.waitFor(mc -> Doomscrolly.browser.state() == Browser.State.RUNNING, 20 * 60);
@@ -66,20 +66,20 @@ public class PhoneTest implements FabricClientGameTest {
 			rest(3000);
 			shot("05-back");
 			say("slot kept: " + (slot == c.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())));
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			c.waitTick();
 			in.scroll(-1);
 			rest(300);
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			say("slot moves when hidden: " + (slot != c.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())));
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			rest(2500);
 			shot("06-hidden");
-			in.pressKey(GLFW.GLFW_KEY_Y);
+			in.pressKey(InputConstants.KEY_Y);
 			rest(2500);
 			shot("07-shown-again");
 
-			in.pressKey(GLFW.GLFW_KEY_J);
+			in.pressKey(InputConstants.KEY_J);
 			rest(500);
 			at(0.5, 0.5);
 			shot("08-panel");
@@ -88,61 +88,61 @@ public class PhoneTest implements FabricClientGameTest {
 			shot("09-panel-wheel");
 			// swipe up
 			at(0.5, 0.7);
-			in.holdMouse(0);
+			in.holdMouse(1);
 			c.waitTick();
 			at(0.5, 0.3);
-			in.releaseMouse(0);
+			in.releaseMouse(1);
 			rest(2500);
 			shot("10-swiped");
 			// like
 			at(0.89, 0.88);
-			in.pressMouse(0);
+			in.pressMouse(1);
 			rest(800);
 			shot("11-liked");
 			// tap to pause
 			at(0.4, 0.3);
-			in.pressMouse(0);
+			in.pressMouse(1);
 			rest(1500);
 			shot("12-paused");
-			in.pressMouse(0);
+			in.pressMouse(1);
 			rest(800);
 			// move by the bar
 			Phone.Rect b = c.computeOnClient(mc -> Doomscrolly.phone.body());
 			in.setCursorPos(b.x() + b.w() / 2.0, b.y() - 12);
 			c.waitTick();
-			in.holdMouse(0);
+			in.holdMouse(1);
 			c.waitTick();
 			in.setCursorPos(400, 120);
 			c.waitTicks(2);
-			in.releaseMouse(0);
+			in.releaseMouse(1);
 			rest(300);
 			shot("13-moved");
 			// resize by the bottom right corner
 			b = c.computeOnClient(mc -> Doomscrolly.phone.body());
 			in.setCursorPos(b.x() + b.w() - 5, b.y() + b.h() - 5);
 			c.waitTick();
-			in.holdMouse(0);
+			in.holdMouse(1);
 			c.waitTick();
 			in.setCursorPos(b.x() + b.w() + 120, b.y() + b.h() + 200);
 			c.waitTicks(2);
-			in.releaseMouse(0);
+			in.releaseMouse(1);
 			rest(300);
 			shot("14-resized");
-			in.pressKey(GLFW.GLFW_KEY_ESCAPE);
+			in.pressKey(InputConstants.KEY_ESCAPE);
 			for (int scale : new int[]{3, 4}) {
-				c.runOnClient(mc -> { mc.options.guiScale().set(scale); mc.resizeDisplay(); });
-				in.pressKey(GLFW.GLFW_KEY_J);
+				c.runOnClient(mc -> { mc.options.guiScale().set(scale); mc.resizeGui(); });
+				in.pressKey(InputConstants.KEY_J);
 				rest(400);
 				shot("15-scale" + scale);
-				in.pressKey(GLFW.GLFW_KEY_ESCAPE);
+				in.pressKey(InputConstants.KEY_ESCAPE);
 			}
-			c.runOnClient(mc -> { mc.options.guiScale().set(0); mc.resizeDisplay(); });
+			c.runOnClient(mc -> { mc.options.guiScale().set(0); mc.resizeGui(); });
 			for (int[] s : new int[][]{{960, 540}, {640, 480}}) {
 				in.resizeWindow(s[0], s[1]);
-				in.pressKey(GLFW.GLFW_KEY_J);
+				in.pressKey(InputConstants.KEY_J);
 				rest(400);
 				shot("16-" + s[0]);
-				in.pressKey(GLFW.GLFW_KEY_ESCAPE);
+				in.pressKey(InputConstants.KEY_ESCAPE);
 			}
 			c.waitTicks(5);
 		}
